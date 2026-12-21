@@ -19,6 +19,28 @@ describe("loadDevotionals", () => {
     );
   });
 
+  it("has valid required fields and no cross-reference artifacts", () => {
+    const devotionals = loadDevotionals();
+
+    for (const devotional of devotionals) {
+      assert.ok(devotional.verse.trim(), `${devotional.date} ${devotional.period} is missing a verse`);
+      assert.ok(devotional.scripture.trim(), `${devotional.date} ${devotional.period} is missing a scripture reference`);
+      assert.doesNotMatch(devotional.scripture, /^\[\d+\]Go to /i);
+      assert.ok(devotional.text.trim(), `${devotional.date} ${devotional.period} is missing text`);
+    }
+  });
+
+  it("contains the corrected June 2 and November 3 entries", () => {
+    const devotionals = loadDevotionals();
+    const june2 = devotionals.find(d => d.date === "june-2" && d.period === "evening");
+    const november3 = devotionals.find(d => d.date === "november-3" && d.period === "evening");
+
+    assert.equal(june2?.verse, "Good Master.");
+    assert.equal(june2?.scripture, "Matthew 19:16");
+    assert.equal(november3?.verse, "Their prayer came up to His holy dwelling place, even unto heaven.");
+    assert.equal(november3?.scripture, "2 Chronicles 30:27");
+  });
+
   it("returns cached result on second call", () => {
     const first = loadDevotionals();
     const second = loadDevotionals();

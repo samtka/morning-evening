@@ -38,8 +38,10 @@ const SOURCE_URL = "https://ccel.org/ccel/s/spurgeon/morneve/cache/morneve.txt";
 // Header pattern: "Morning, January 1" or "Evening, January 1"
 const HEADER_RE = /^(Morning|Evening),\s+(\w+)\s+(\d+)$/;
 
-// Cross-reference line: "[33]Go To Evening Reading" or "[34]Go To Morning Reading"
-const CROSSREF_RE = /^\[\d+\]Go To (Morning|Evening) Reading$/;
+// Cross-reference line: "[33]Go to Evening Reading" or "[34]Go to Morning Reading"
+const CROSSREF_RE = /^\[\d+\]Go to (Morning|Evening) Reading$/i;
+
+const SCRIPTURE_RE = /^(?:\d+\s+)?[A-Za-z][A-Za-z .'-]*\s+\d+(?::[\d][\d,\s;.-]*)?$/;
 
 // Underscore separator line
 const SEPARATOR_RE = /^_{10,}$/;
@@ -159,15 +161,21 @@ async function main(): Promise<void> {
     // Join prose: collapse blank lines into paragraph breaks, trim
     const text = collapseProseLines(proseLines);
 
-    if (!scripture) {
-      console.warn(`No scripture reference found for ${dateKey} ${period} (line ~${i})`);
-    }
-
     // Strip surrounding quotes from the scripture quote
     const verse = scriptureQuote
       .replace(/^[\u201c"]+/, "")
       .replace(/[\u201d"]+$/, "")
       .trim();
+
+    if (!verse) {
+      throw new Error(`No key verse found for ${dateKey} ${period} (line ~${i})`);
+    }
+    if (!scripture || CROSSREF_RE.test(scripture)) {
+      throw new Error(`Invalid scripture reference for ${dateKey} ${period}: ${scripture || "(missing)"}`);
+    }
+    if (!SCRIPTURE_RE.test(scripture)) {
+      throw new Error(`Malformed scripture reference for ${dateKey} ${period}: ${scripture}`);
+    }
 
     devotionals.push({ date: dateKey, period, verse, scripture, text });
   }
